@@ -126,6 +126,46 @@ jobs:
           test -f "$IPA_PATH"
           cp "$IPA_PATH" "$OUTPUT_PATH/Telegram.ipa"
 
+          # Fail the build if the packaged app still carries Telegram's original identity.
+          python3 - <<'PY'
+          import json
+          import plistlib
+          import zipfile
+
+          with open("build-system/bunny-build-configuration.json", "r") as f:
+              config = json.load(f)
+          expected = config["bundle_id"]
+          ipa = "build/artifacts/Telegram.ipa"
+
+          with zipfile.ZipFile(ipa) as archive:
+              info_paths = [
+                  name for name in archive.namelist()
+                  if name.startswith("Payload/") and name.endswith(".app/Info.plist")
+              ]
+              if not info_paths:
+                  raise SystemExit("IPA validation failed: no app Info.plist found.")
+              identifiers = {}
+              for path in info_paths:
+                  info = plistlib.loads(archive.read(path))
+                  identifiers[path] = info.get("CFBundleIdentifier", "")
+              main_ids = [
+                  bundle_id for path, bundle_id in identifiers.items()
+                  if path.count(".app/") == 1 and path.endswith(".app/Info.plist")
+              ]
+              if expected not in main_ids:
+                  raise SystemExit(
+                      "IPA validation failed: expected main bundle ID "
+                      f"{expected!r}; found {main_ids!r}."
+                  )
+              stale = [
+                  (path, bundle_id) for path, bundle_id in identifiers.items()
+                  if bundle_id in ("ph.telegra.Telegraph", "org.telegram.Telegram-iOS")
+              ]
+              if stale:
+                  raise SystemExit(f"IPA validation failed: original Telegram IDs remain: {stale!r}")
+              print("IPA identity validation passed:", identifiers)
+          PY
+
           # collect dSYMs from the output paths reported by Bazel
           mkdir -p build/DSYMs
           for f in bazel-bin/Telegram/*.dSYM; do
