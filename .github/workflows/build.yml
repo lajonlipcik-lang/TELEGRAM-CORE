@@ -135,6 +135,22 @@ jobs:
           done
           zip -r "./$OUTPUT_PATH/Telegram.DSYMs.zip" build/DSYMs 1>/dev/null
 
+      - name: Save IPA as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bunny-base-IPA-build-${{ github.run_number }}
+          path: /Users/Shared/telegram-ios/build/artifacts/Telegram.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Save dSYMs as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bunny-dSYMs-build-${{ github.run_number }}
+          path: /Users/Shared/telegram-ios/build/artifacts/Telegram.DSYMs.zip
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Create Release
         id: create_release
         uses: actions/create-release@v1
