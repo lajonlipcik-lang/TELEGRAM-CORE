@@ -44,17 +44,8 @@ jobs:
 
           path = Path("build-system/bazel-rules/rules_apple/tools/plisttool/plisttool.py")
           source = path.read_text()
-          old = (
-              "    expire = self._profile_metadata.get('ExpirationDate')\n"
-              "    if expire and expire < datetime.datetime.now():\n"
-              "      raise PlistToolError(ENTITLEMENTS_PROFILE_HAS_EXPIRED % (\n"
-              "          self.target, expire.isoformat()))"
-          )
-          new = (
-              "    # Bunny CI: allow packaging with an expired embedded provisioning profile.\n"
-              "    # Scarlet must replace the profile and re-sign the IPA before installation.\n"
-              "    expire = self._profile_metadata.get('ExpirationDate')"
-          )
+          old = "    if codesigning_data.aps_environment is None:\\n        print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')\\n        sys.exit(1)"
+          new = "    if codesigning_data.aps_environment is None:\\n        if build_configuration.bundle_id in ('ph.telegra.Telegraph', 'org.telegram.Telegram-iOS'):\\n            print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')\\n            sys.exit(1)\\n        # Unsigned Bunny builds have no push entitlement until re-signed with a matching profile.\\n        codesigning_data.aps_environment = ''"
           if old not in source:
               raise SystemExit("Expected provisioning-profile expiration check was not found; refusing to patch.")
           path.write_text(source.replace(old, new, 1))
