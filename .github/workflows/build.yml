@@ -2,6 +2,13 @@ name: CI
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - "build-system/appstore-configuration.json"
+      - "Telegram/BUILD"
+      - ".github/workflows/build.yml"
 
 permissions:
   contents: write
