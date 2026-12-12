@@ -76,6 +76,15 @@ jobs:
               json.dump(config, target, indent=2)
           PY
 
+      - name: Restore and persist Bazel build cache
+        uses: actions/cache@v4
+        with:
+          path: /private/var/tmp/_bazel_containerhost
+          key: ${{ runner.os }}-bazel-bunny-xcode27-${{ hashFiles('versions.json', '.bazelversion', 'WORKSPACE', 'MODULE.bazel') }}
+          restore-keys: |
+            ${{ runner.os }}-bazel-bunny-xcode27-
+          save-always: true
+
       - name: Build the App
         run: |
           set -x
