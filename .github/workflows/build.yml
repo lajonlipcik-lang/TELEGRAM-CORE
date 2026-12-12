@@ -78,6 +78,7 @@ jobs:
             --configurationPath="build-system/bunny-build-configuration.json" \
             --codesigningInformationPath=build-system/fake-codesigning \
             --configuration=release_arm64 \
+            --disableProvisioningProfiles \
             --buildNumber="$BUILD_NUMBER"
 
           # collect ipa
