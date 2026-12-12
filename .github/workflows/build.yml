@@ -86,22 +86,23 @@ jobs:
 
           path = Path("build-system/Make/Make.py")
           source = path.read_text()
-          old = """    if codesigning_data.aps_environment is None:
-          print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')
-          sys.exit(1)
-          """
-          new = """    if codesigning_data.aps_environment is None:
-          if build_configuration.bundle_id in ('ph.telegra.Telegraph', 'org.telegram.Telegram-iOS'):
-              print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')
-              sys.exit(1)
-          # Bunny base IPA is intentionally unsigned; push notifications are enabled
-          # only after signing with a Bunny provisioning profile that grants APS.
-          codesigning_data.aps_environment = ''
-          """
+          old = chr(10).join([
+              "    if codesigning_data.aps_environment is None:",
+              "        print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')",
+              "        sys.exit(1)",
+          ])
+          new = chr(10).join([
+              "    if codesigning_data.aps_environment is None:",
+              "        if build_configuration.bundle_id in ('ph.telegra.Telegraph', 'org.telegram.Telegram-iOS'):",
+              "            print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')",
+              "            sys.exit(1)",
+              "        # Unsigned Bunny builds have no push entitlement until re-signed with a matching profile.",
+              "        codesigning_data.aps_environment = ''",
+          ])
           if old not in source:
               raise SystemExit("Expected APS entitlement guard was not found; refusing to patch.")
           path.write_text(source.replace(old, new, 1))
-          print("Patched APS handling: allow empty APS entitlement for unsigned Bunny builds only.")
+          print("Patched APS handling for unsigned Bunny builds.")
           PY
 
       - name: Restore Bazel build cache
