@@ -86,14 +86,41 @@ jobs:
               json.dump(config, target, indent=2)
           PY
 
-      - name: Restore and persist Bazel build cache
-        uses: actions/cache@v4
+      - name: Allow unsigned Bunny builds without a push-enabled profile
+        working-directory: /Users/Shared/telegram-ios
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("build-system/Make/Make.py")
+          source = path.read_text()
+          old = """    if codesigning_data.aps_environment is None:
+          print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')
+          sys.exit(1)
+          """
+          new = """    if codesigning_data.aps_environment is None:
+          if build_configuration.bundle_id in ('ph.telegra.Telegraph', 'org.telegram.Telegram-iOS'):
+              print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')
+              sys.exit(1)
+          # Bunny base IPA is intentionally unsigned; push notifications are enabled
+          # only after signing with a Bunny provisioning profile that grants APS.
+          codesigning_data.aps_environment = ''
+          """
+          if old not in source:
+              raise SystemExit("Expected APS entitlement guard was not found; refusing to patch.")
+          path.write_text(source.replace(old, new, 1))
+          print("Patched APS handling: allow empty APS entitlement for unsigned Bunny builds only.")
+          PY
+
+      - name: Restore Bazel build cache
+        id: bazel-cache
+        uses: actions/cache/restore@v4
         with:
           path: /private/var/tmp/_bazel_containerhost
           key: ${{ runner.os }}-bazel-bunny-xcode27-${{ hashFiles('versions.json', '.bazelversion', 'WORKSPACE', 'MODULE.bazel') }}
           restore-keys: |
             ${{ runner.os }}-bazel-bunny-xcode27-
-          save-always: true
 
       - name: Build the App
         run: |
@@ -181,6 +208,13 @@ jobs:
             fi
           done
           zip -r "./$OUTPUT_PATH/Telegram.DSYMs.zip" build/DSYMs 1>/dev/null
+
+      - name: Save Bazel build cache
+        if: always() && steps.bazel-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /private/var/tmp/_bazel_containerhost
+          key: ${{ runner.os }}-bazel-bunny-xcode27-${{ hashFiles('versions.json', '.bazelversion', 'WORKSPACE', 'MODULE.bazel') }}
 
       - name: Save IPA as workflow artifact
         uses: actions/upload-artifact@v4
