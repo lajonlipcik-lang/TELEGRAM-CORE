@@ -635,9 +635,6 @@ def build(bazel, arguments):
         bazel_user_root=arguments.bazelUserRoot
     )
 
-    if arguments.disableProvisioningProfiles:
-        bazel_command_line.set_disable_provisioning_profiles()
-
     if arguments.lock:
         bazel_command_line.set_lock(True)
 
@@ -1107,12 +1104,6 @@ if __name__ == '__main__':
         ],
         required=True,
         help='Build configuration'
-    )
-    buildParser.add_argument(
-        '--disableProvisioningProfiles',
-        action='store_true',
-        default=False,
-        help='Omit provisioning profiles from the device IPA. The resulting IPA must be re-signed before installation.',
     )
     buildParser.add_argument(
         '--enableParallelSwiftmoduleGeneration',
