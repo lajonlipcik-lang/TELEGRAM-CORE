@@ -35,23 +35,6 @@ jobs:
           cp -R $GITHUB_WORKSPACE /Users/Shared/
           mv /Users/Shared/$(basename $GITHUB_WORKSPACE) /Users/Shared/telegram-ios
 
-      - name: Allow packaging with expired embedded profiles
-        working-directory: /Users/Shared/telegram-ios
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-
-          path = Path("build-system/bazel-rules/rules_apple/tools/plisttool/plisttool.py")
-          source = path.read_text()
-          old = "    if codesigning_data.aps_environment is None:\\n        print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')\\n        sys.exit(1)"
-          new = "    if codesigning_data.aps_environment is None:\\n        if build_configuration.bundle_id in ('ph.telegra.Telegraph', 'org.telegram.Telegram-iOS'):\\n            print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')\\n            sys.exit(1)\\n        # Unsigned Bunny builds have no push entitlement until re-signed with a matching profile.\\n        codesigning_data.aps_environment = ''"
-          if old not in source:
-              raise SystemExit("Expected provisioning-profile expiration check was not found; refusing to patch.")
-          path.write_text(source.replace(old, new, 1))
-          print("Patched only the provisioning-profile expiration-date rejection.")
-          PY
-
       - name: Prepare Bunny API configuration
         working-directory: /Users/Shared/telegram-ios
         env:
