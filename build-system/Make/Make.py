@@ -491,19 +491,37 @@ def resolve_configuration(base_path, bazel_command_line: BazelCommandLine, argum
         shutil.rmtree(provisioning_path)
     os.makedirs(provisioning_path, exist_ok=True)
 
-    codesigning_data = resolve_codesigning(
-        arguments=arguments,
-        base_path=base_path,
-        build_configuration=build_configuration,
-        provisioning_profiles_path=provisioning_path,
-        additional_codesigning_output_path=additional_codesigning_output_path
-    )
-    if codesigning_data.aps_environment is None:
-        print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')
-        sys.exit(1)
+    disable_provisioning_profiles = getattr(arguments, 'disableProvisioningProfiles', False)
+    if disable_provisioning_profiles and bazel_command_line is not None:
+        # An unsigned build must not inspect, copy, or require profiles for the host app or
+        # any extension. Bazel's disableProvisioningProfiles build setting removes those
+        # dependencies from every Apple bundle target.
+        codesigning_data = ResolvedCodesigningData(
+            aps_environment='',
+            use_xcode_managed_codesigning=False
+        )
+        has_widget_runtime_profile = False
+    else:
+        codesigning_data = resolve_codesigning(
+            arguments=arguments,
+            base_path=base_path,
+            build_configuration=build_configuration,
+            provisioning_profiles_path=provisioning_path,
+            additional_codesigning_output_path=additional_codesigning_output_path
+        )
+        if codesigning_data.aps_environment is None:
+            print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')
+            sys.exit(1)
+        has_widget_runtime_profile = os.path.exists(provisioning_path + '/WidgetRuntime.mobileprovision')
 
     if bazel_command_line is not None:
-        build_configuration.write_to_variables_file(bazel_path=bazel_command_line.bazel, use_xcode_managed_codesigning=codesigning_data.use_xcode_managed_codesigning, aps_environment=codesigning_data.aps_environment, path=configuration_repository_path + '/variables.bzl', has_widget_runtime_profile=os.path.exists(provisioning_path + '/WidgetRuntime.mobileprovision'))
+        build_configuration.write_to_variables_file(
+            bazel_path=bazel_command_line.bazel,
+            use_xcode_managed_codesigning=codesigning_data.use_xcode_managed_codesigning,
+            aps_environment=codesigning_data.aps_environment,
+            path=configuration_repository_path + '/variables.bzl',
+            has_widget_runtime_profile=has_widget_runtime_profile
+        )
 
     provisioning_profile_files = []
     for file_name in os.listdir(provisioning_path):
