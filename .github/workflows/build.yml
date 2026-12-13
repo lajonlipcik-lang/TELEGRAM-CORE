@@ -48,7 +48,8 @@ jobs:
             exit 1
           fi
           python3 -m py_compile build-system/Make/Make.py build-system/Make/BuildConfiguration.py build-system/Make/BuildEnvironment.py
-          python3 build-system/Make/Make.py build --help | grep -q -- '--disableProvisioningProfiles'
+          BUILD_HELP="$(python3 build-system/Make/Make.py build --help)"
+          case "$BUILD_HELP" in *--disableProvisioningProfiles*) ;; *) echo "Build CLI is missing --disableProvisioningProfiles."; exit 1 ;; esac
           python3 - <<'PY'
           import json
           from pathlib import Path
