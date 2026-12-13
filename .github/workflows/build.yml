@@ -25,8 +25,34 @@ jobs:
 
       - name: Set active Xcode path
         run: |
-          XCODE_VERSION=$(cat versions.json | python3 -c 'import json,sys;obj=json.load(sys.stdin);print(obj["xcode"]);')
-          sudo xcode-select -s /Applications/Xcode_$XCODE_VERSION.app/Contents/Developer
+          set -euo pipefail
+          XCODE_VERSION=$(python3 -c 'import json; print(json.load(open("versions.json"))["xcode"])')
+          XCODE_PATH="/Applications/Xcode_$XCODE_VERSION.app/Contents/Developer"
+          test -d "$XCODE_PATH"
+          sudo xcode-select -s "$XCODE_PATH"
+          xcodebuild -version
+
+      - name: Validate source checkout and build scripts
+        run: |
+          set -euo pipefail
+          if git submodule status --recursive | grep -E '^[+-U]'; then
+            echo "One or more Git submodules are missing or not at the pinned revision."
+            exit 1
+          fi
+          python3 -m py_compile build-system/Make/Make.py build-system/Make/BuildConfiguration.py build-system/Make/BuildEnvironment.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          versions = json.loads(Path("versions.json").read_text())
+          required = ("app", "xcode", "bazel", "macos")
+          missing = [key for key in required if not versions.get(key)]
+          if missing:
+              raise SystemExit("Missing required versions.json keys: " + ", ".join(missing))
+          version, separator, checksum = versions["bazel"].partition(":")
+          if not separator or len(checksum) != 64:
+              raise SystemExit("versions.json bazel must contain version:64-character-SHA256.")
+          print("Source, submodules, Python syntax and tool versions validated.")
+          PY
 
       - name: Create canonical source directory
         run: |
@@ -53,39 +79,22 @@ jobs:
           with open("build-system/appstore-configuration.json", "r") as source:
               config = json.load(source)
 
-          config["api_id"] = str(os.environ["BUNNY_API_ID"]).strip()
-          config["api_hash"] = os.environ["BUNNY_API_HASH"].strip()
+          import re
+
+          api_id = str(os.environ["BUNNY_API_ID"]).strip()
+          api_hash = os.environ["BUNNY_API_HASH"].strip()
+          if not api_id.isdigit() or int(api_id) <= 0:
+              raise SystemExit("BUNNY_API_ID must be a positive integer.")
+          if not re.fullmatch(r"[0-9a-fA-F]{32}", api_hash):
+              raise SystemExit("BUNNY_API_HASH must contain exactly 32 hexadecimal characters.")
+          if not re.fullmatch(r"[A-Za-z0-9.-]+", config.get("bundle_id", "")):
+              raise SystemExit("bundle_id is missing or invalid.")
+
+          config["api_id"] = api_id
+          config["api_hash"] = api_hash
 
           with open("build-system/bunny-build-configuration.json", "w") as target:
               json.dump(config, target, indent=2)
-          PY
-
-      - name: Allow unsigned Bunny builds without a push-enabled profile
-        working-directory: /Users/Shared/telegram-ios
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-
-          path = Path("build-system/Make/Make.py")
-          source = path.read_text()
-          old = chr(10).join([
-              "    if codesigning_data.aps_environment is None:",
-              "        print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')",
-              "        sys.exit(1)",
-          ])
-          new = chr(10).join([
-              "    if codesigning_data.aps_environment is None:",
-              "        if build_configuration.bundle_id in ('ph.telegra.Telegraph', 'org.telegram.Telegram-iOS'):",
-              "            print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')",
-              "            sys.exit(1)",
-              "        # Unsigned Bunny builds have no push entitlement until re-signed with a matching profile.",
-              "        codesigning_data.aps_environment = ''",
-          ])
-          if old not in source:
-              raise SystemExit("Expected APS entitlement guard was not found; refusing to patch.")
-          path.write_text(source.replace(old, new, 1))
-          print("Patched APS handling for unsigned Bunny builds.")
           PY
 
       - name: Restore Bazel build cache
@@ -118,13 +127,11 @@ jobs:
           echo "BUILD_NUMBER=$(echo $BUILD_NUMBER)" >> $GITHUB_ENV
           echo "APP_VERSION=$(echo $APP_VERSION)" >> $GITHUB_ENV
 
-          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
           python3 -u build-system/Make/Make.py \
             --bazelUserRoot="$BAZEL_USER_ROOT" \
             build \
             --disableProvisioningProfiles \
             --configurationPath="build-system/bunny-build-configuration.json" \
-            --codesigningInformationPath=build-system/fake-codesigning \
             --configuration=release_arm64 \
             --buildNumber="$BUILD_NUMBER"
 
