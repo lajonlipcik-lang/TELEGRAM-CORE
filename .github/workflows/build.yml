@@ -7,7 +7,15 @@ on:
       - master
     paths:
       - "build-system/appstore-configuration.json"
+      - "build-system/Make/**"
+      - "build-system/bazel-rules/**"
       - "Telegram/BUILD"
+      - "MODULE.bazel"
+      - "MODULE.bazel.lock"
+      - ".bazelrc"
+      - "versions.json"
+      - "build_number_offset"
+      - ".gitmodules"
       - ".github/workflows/build.yml"
 
 permissions:
@@ -18,7 +26,7 @@ jobs:
     runs-on: xcode-27
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           submodules: 'recursive'
           fetch-depth: '0'
@@ -104,7 +112,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: /private/var/tmp/_bazel_containerhost
-          key: ${{ runner.os }}-bazel-bunny-xcode27-${{ hashFiles('versions.json', '.bazelversion', 'WORKSPACE', 'MODULE.bazel') }}
+          key: ${{ runner.os }}-bazel-bunny-xcode27-${{ hashFiles('versions.json', '.bazelrc', 'WORKSPACE', 'MODULE.bazel', 'MODULE.bazel.lock') }}
           restore-keys: |
             ${{ runner.os }}-bazel-bunny-xcode27-
 
@@ -217,37 +225,18 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Create Release
-        id: create_release
-        uses: actions/create-release@v1
+      - name: Publish Bunny release
+        uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: build-${{ env.BUILD_NUMBER }}
-          release_name: Bunny base build ${{ env.APP_VERSION }} (${{ env.BUILD_NUMBER }})
+          name: Bunny base build ${{ env.APP_VERSION }} (${{ env.BUILD_NUMBER }})
           body: |
-            Unsigned Bunny base build from Telegram iOS source ${{ env.APP_VERSION }} (${{ env.BUILD_NUMBER }})
+            Unsigned Bunny base build from Telegram iOS source ${{ env.APP_VERSION }} (${{ env.BUILD_NUMBER }}).
+            This IPA requires signing with a matching Apple Developer provisioning profile before normal device installation.
           draft: false
           prerelease: false
-
-      - name: Upload Release IPA
-        id: upload-release-ipa 
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: /Users/Shared/telegram-ios/build/artifacts/Telegram.ipa
-          asset_name: Bunny-base.ipa
-          asset_content_type: application/zip
-
-      - name: Upload Release DSYM
-        id: upload-release-dsym 
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: /Users/Shared/telegram-ios/build/artifacts/Telegram.DSYMs.zip
-          asset_name: Telegram.DSYMs.zip
-          asset_content_type: application/zip
+          files: |
+            /Users/Shared/telegram-ios/build/artifacts/Telegram.ipa
+            /Users/Shared/telegram-ios/build/artifacts/Telegram.DSYMs.zip
