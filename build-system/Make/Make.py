@@ -635,6 +635,9 @@ def build(bazel, arguments):
         bazel_user_root=arguments.bazelUserRoot
     )
 
+    if arguments.disableProvisioningProfiles:
+        bazel_command_line.set_disable_provisioning_profiles()
+
     if arguments.lock:
         bazel_command_line.set_lock(True)
 
@@ -1094,6 +1097,12 @@ if __name__ == '__main__':
         metavar='number'
     )
     add_project_and_build_common_arguments(buildParser)
+    buildParser.add_argument(
+        '--disableProvisioningProfiles',
+        action='store_true',
+        default=False,
+        help='Build without embedding provisioning profiles. Device installation requires later signing with a matching profile.'
+    )
     buildParser.add_argument(
         '--configuration',
         choices=[
