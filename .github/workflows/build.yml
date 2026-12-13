@@ -40,6 +40,7 @@ jobs:
             exit 1
           fi
           python3 -m py_compile build-system/Make/Make.py build-system/Make/BuildConfiguration.py build-system/Make/BuildEnvironment.py
+          python3 build-system/Make/Make.py build --help | grep -q -- '--disableProvisioningProfiles'
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -56,10 +57,11 @@ jobs:
 
       - name: Create canonical source directory
         run: |
-          set -x
+          set -euo pipefail
           sudo mkdir -p /Users/Shared
-          cp -R $GITHUB_WORKSPACE /Users/Shared/
-          mv /Users/Shared/$(basename $GITHUB_WORKSPACE) /Users/Shared/telegram-ios
+          sudo rm -rf /Users/Shared/telegram-ios "/Users/Shared/$(basename "$GITHUB_WORKSPACE")"
+          cp -R "$GITHUB_WORKSPACE" /Users/Shared/
+          mv "/Users/Shared/$(basename "$GITHUB_WORKSPACE")" /Users/Shared/telegram-ios
 
       - name: Prepare Bunny API configuration
         working-directory: /Users/Shared/telegram-ios
