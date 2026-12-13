@@ -21,6 +21,12 @@ on:
 permissions:
   contents: write
 
+# The workflow uses a fixed source directory and Bazel output root. Never let
+# two runs mutate those paths at the same time on a shared macOS runner.
+concurrency:
+  group: bunny-ios-build-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: xcode-27
@@ -202,6 +208,20 @@ jobs:
             fi
           done
           zip -r "./$OUTPUT_PATH/Telegram.DSYMs.zip" build/DSYMs 1>/dev/null
+
+      - name: Stop Bazel server before saving cache
+        if: always()
+        run: |
+          set +e
+          if [ -d /Users/Shared/telegram-ios/build-input ]; then
+            cd /Users/Shared/telegram-ios
+            for BAZEL_BIN in build-input/bazel-*; do
+              if [ -x "$BAZEL_BIN" ]; then
+                "$BAZEL_BIN" --output_user_root=/private/var/tmp/_bazel_containerhost shutdown
+                break
+              fi
+            done
+          fi
 
       - name: Save Bazel build cache
         if: always() && steps.bazel-cache.outputs.cache-hit != 'true'
