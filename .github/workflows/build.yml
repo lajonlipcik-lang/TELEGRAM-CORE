@@ -7,9 +7,10 @@ on:
       - master
     paths:
       - "build-system/appstore-configuration.json"
-      - "build-system/Make/**"
-      - "build-system/bazel-rules/**"
-      - "Telegram/BUILD"
+      - "build-system/**"
+      - "Telegram/**"
+      - "submodules/**"
+      - "third-party/**"
       - "MODULE.bazel"
       - "MODULE.bazel.lock"
       - ".bazelrc"
@@ -228,7 +229,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: /private/var/tmp/_bazel_containerhost
-          key: ${{ runner.os }}-bazel-bunny-xcode27-${{ hashFiles('versions.json', '.bazelversion', 'WORKSPACE', 'MODULE.bazel') }}
+          key: ${{ runner.os }}-bazel-bunny-xcode27-${{ hashFiles('versions.json', '.bazelrc', 'WORKSPACE', 'MODULE.bazel', 'MODULE.bazel.lock') }}
 
       - name: Save IPA as workflow artifact
         uses: actions/upload-artifact@v4
