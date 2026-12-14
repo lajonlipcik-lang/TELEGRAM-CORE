@@ -149,6 +149,7 @@ jobs:
             --bazelUserRoot="$BAZEL_USER_ROOT" \
             build \
             --disableProvisioningProfiles \
+            --xcodeManagedCodesigning \
             --configurationPath="build-system/bunny-build-configuration.json" \
             --configuration=release_arm64 \
             --buildNumber="$BUILD_NUMBER"
