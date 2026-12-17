@@ -1,0 +1,34 @@
+name: Export Telegram UI source package
+on:
+  push:
+    branches:
+      - ui-extraction-export
+    paths:
+      - "tools/export-ui/**"
+      - ".github/workflows/export-ui.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  export-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository snapshot
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Build UI-only archive
+        run: python3 tools/export-ui/build_archive.py
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: telegram-ios-ui-source
+          path: |
+            dist/telegram-ios-ui-source.zip
+            dist/README-UI-PORTING.md
+            dist/SOURCE-REVISION.txt
+            dist/manifest.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
