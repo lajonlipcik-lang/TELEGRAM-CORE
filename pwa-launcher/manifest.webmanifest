@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "TG Core Launcher",
+  "short_name": "TG Core",
+  "description": "Ярлык для запуска установленного нативного Telegram-клиента.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone"],
+  "background_color": "#101827",
+  "theme_color": "#101827",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
