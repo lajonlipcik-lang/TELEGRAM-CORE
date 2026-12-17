@@ -2,6 +2,12 @@ name: CI
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "Telegram/**"
+      - ".github/workflows/build.yml"
   push:
     branches:
       - master
