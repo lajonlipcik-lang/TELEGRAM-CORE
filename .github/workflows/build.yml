@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - master
+      - pwa-launcher
     paths:
       - "build-system/appstore-configuration.json"
       - "build-system/**"
@@ -18,9 +19,12 @@ on:
       - "build_number_offset"
       - ".gitmodules"
       - ".github/workflows/build.yml"
+      - "pwa-launcher/**"
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 # The workflow uses a fixed source directory and Bazel output root. Never let
 # two runs mutate those paths at the same time on a shared macOS runner.
@@ -30,6 +34,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
     runs-on: xcode-27
 
     steps:
@@ -263,3 +268,27 @@ jobs:
           files: |
             /Users/Shared/telegram-ios/build/artifacts/Telegram.ipa
             /Users/Shared/telegram-ios/build/artifacts/Telegram.DSYMs.zip
+
+  deploy_pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/pwa-launcher'
+    runs-on: xcode-27
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./pwa-launcher
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
