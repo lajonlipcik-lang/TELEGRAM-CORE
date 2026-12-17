@@ -22,7 +22,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    # Reuse the repository's available runner; ubuntu-latest was never assigned a runner.
+    runs-on: xcode-27
     steps:
       - name: Checkout
         uses: actions/checkout@v4
