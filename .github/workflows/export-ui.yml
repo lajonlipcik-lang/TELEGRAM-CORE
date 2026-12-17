@@ -18,6 +18,24 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          sparse-checkout: |
+            submodules/TelegramUI
+            submodules/ChatListUI
+            submodules/SettingsUI
+            submodules/PeerInfoUI
+            submodules/TabBarUI
+            submodules/Display
+            submodules/TelegramPresentationData
+            submodules/PresentationDataUtils
+            submodules/AnimationUI
+            submodules/LegacyComponents
+            submodules/TelegramCallsUI
+            submodules/WallpaperBackgroundNode
+            submodules/ChatMessageBackground
+            submodules/TelegramStringFormatting
+            Telegram/Telegram-iOS/Resources
+            tools/export-ui
+          sparse-checkout-cone-mode: true
       - name: Build UI-only archive
         run: python3 tools/export-ui/build_archive.py
       - name: Upload ZIP artifact
