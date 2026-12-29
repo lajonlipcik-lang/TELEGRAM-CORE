@@ -15,6 +15,7 @@ import PeerNameColorItem
 import WalletContext
 import NewsFeedSupport
 import PeerInfoData
+import TelegramUIPreferences
 
 enum SettingsSection: Int, CaseIterable {
     case edit
@@ -355,6 +356,11 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
             }))
         }
     }
+    items[.extra]!.append(PeerInfoScreenDisclosureItem(id: 2, text: "Функции Buny", icon: PresentationResourcesSettings.settings, action: {
+        interaction.getController()?.push(bunySettingsController(context: context, updated: {
+            interaction.requestLayout(true)
+        }))
+    }))
     
     items[.support]!.append(PeerInfoScreenDisclosureItem(id: 0, text: presentationData.strings.Settings_Support, icon: PresentationResourcesSettings.support, action: {
         interaction.openSettings(.support)

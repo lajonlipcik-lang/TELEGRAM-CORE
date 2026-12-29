@@ -17,6 +17,7 @@ import AvatarNode
 import PeerNameColorItem
 import BoostLevelIconComponent
 import PeerInfoData
+import TelegramUIPreferences
 
 private let enabledPublicBioEntities: EnabledEntityTypes = [.allUrl, .mention, .hashtag]
 private let enabledPrivateBioEntities: EnabledEntityTypes = [.internalUrl, .mention, .hashtag]
@@ -76,6 +77,39 @@ func infoItems(
     var items: [InfoSection: [PeerInfoScreenItem]] = [:]
     for section in InfoSection.allCases {
         items[section] = []
+    }
+
+    if BunySettings.nftVisualEnabled, let peer = data.peer {
+        do {
+            let gifts = try BunySettings.localGifts(peerId: peer.id.toInt64())
+            for gift in gifts {
+                let imageURL = try? BunySettings.localGiftImageURL(id: gift.id)
+                let image: UIImage
+                if let imageURL, let loadedImage = UIImage(contentsOfFile: imageURL.path) {
+                    image = loadedImage
+                } else {
+                    NSLog("BunyGram local gift image is missing: %@", gift.id.uuidString)
+                    image = PresentationResourcesSettings.premiumGift
+                }
+                items[.peerInfoTrailing]!.append(PeerInfoScreenDisclosureItem(
+                    id: "buny-local-gift-\(gift.id.uuidString)",
+                    label: .labelBadge("ЛОКАЛЬНО"),
+                    text: gift.name,
+                    icon: image ?? PresentationResourcesSettings.premiumGift,
+                    hasArrow: false,
+                    action: nil
+                ))
+            }
+        } catch {
+            NSLog("BunyGram local gifts could not be displayed: %@", error.localizedDescription)
+            items[.peerInfoTrailing]!.append(PeerInfoScreenDisclosureItem(
+                id: "buny-local-gift-load-error",
+                text: "Не удалось загрузить локальные подарки",
+                icon: PresentationResourcesSettings.premiumGift,
+                hasArrow: false,
+                action: nil
+            ))
+        }
     }
     
     let bioContextAction: (ASDisplayNode, ContextGesture?, CGPoint?) -> Void = { node, gesture, _ in

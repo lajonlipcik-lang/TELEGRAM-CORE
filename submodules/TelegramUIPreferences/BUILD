@@ -1,4 +1,4 @@
-load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
+load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library", "swift_test")
 
 swift_library(
     name = "TelegramUIPreferences",
@@ -15,5 +15,15 @@ swift_library(
     ],
     visibility = [
         "//visibility:public",
+    ],
+)
+
+swift_test(
+    name = "BunySettingsTests",
+    srcs = [
+        "Tests/BunySettingsTests.swift",
+    ],
+    deps = [
+        ":TelegramUIPreferences",
     ],
 )
