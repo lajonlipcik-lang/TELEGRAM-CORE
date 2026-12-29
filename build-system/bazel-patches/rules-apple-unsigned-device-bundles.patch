@@ -1,0 +1,57 @@
+diff --git a/apple/internal/ios_rules.bzl b/apple/internal/ios_rules.bzl
+index 7d2f703c..dc7a0311 100644
+--- a/apple/internal/ios_rules.bzl
++++ b/apple/internal/ios_rules.bzl
+@@ -457,2 +457,3 @@ def _ios_application_impl(ctx):
+                 rule_label = label,
++                allow_missing_profile = "telegram_unsigned_build" in features,
+             ),
+@@ -800,2 +801,3 @@ def _ios_app_clip_impl(ctx):
+                 rule_label = label,
++                allow_missing_profile = "telegram_unsigned_build" in features,
+             ),
+@@ -1438,2 +1440,3 @@ def _ios_extension_impl(ctx):
+                 rule_label = label,
++                allow_missing_profile = "telegram_unsigned_build" in features,
+             ),
+@@ -2109,2 +2112,3 @@ def _ios_imessage_application_impl(ctx):
+                 rule_label = label,
++                allow_missing_profile = "telegram_unsigned_build" in features,
+             ),
+@@ -2372,2 +2376,3 @@ def _ios_imessage_extension_impl(ctx):
+                 rule_label = label,
++                allow_missing_profile = "telegram_unsigned_build" in features,
+             ),
+@@ -2579,2 +2584,3 @@ def _ios_sticker_pack_extension_impl(ctx):
+                 rule_label = label,
++                allow_missing_profile = "telegram_unsigned_build" in features,
+             ),
+@@ -2790,2 +2796,3 @@ def _ios_kernel_extension_impl(ctx):
+                 rule_label = label,
++                allow_missing_profile = "telegram_unsigned_build" in features,
+             ),
+diff --git a/apple/internal/partials/provisioning_profile.bzl b/apple/internal/partials/provisioning_profile.bzl
+index 9e3549ed..7033e6d4 100644
+--- a/apple/internal/partials/provisioning_profile.bzl
++++ b/apple/internal/partials/provisioning_profile.bzl
+@@ -36,3 +36,4 @@ def _provisioning_profile_partial_impl(
+         profile_artifact,
+-        rule_label):
++        rule_label,
++        allow_missing_profile = False):
+     """Implementation for the provisioning profile partial."""
+@@ -40,2 +41,4 @@ def _provisioning_profile_partial_impl(
+     if not profile_artifact:
++        if allow_missing_profile:
++            return struct(bundle_files = [])
+         fail(
+@@ -72,3 +75,4 @@ def provisioning_profile_partial(
+         profile_artifact,
+-        rule_label):
++        rule_label,
++        allow_missing_profile = False):
+     """Constructor for the provisioning profile partial.
+@@ -98,2 +102,3 @@ def provisioning_profile_partial(
+         rule_label = rule_label,
++        allow_missing_profile = allow_missing_profile,
+     )

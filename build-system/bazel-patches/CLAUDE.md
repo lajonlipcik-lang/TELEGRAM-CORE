@@ -1,6 +1,7 @@
 # Patches to external repositories
 
-`MODULE.bazel` applies the patches in this directory.
+`MODULE.bazel` applies the patches for registry modules. The patch for the local `rules_apple` submodule is applied
+temporarily by Make.py during an explicitly unsigned device build.
 
 ## `xctestrunner-collect-test-diagnostics.patch`
 
@@ -22,3 +23,15 @@ After the tests, xctestrunner copies the attachments of every test with a failur
 `activitySummaries` can have no `_values`: the runner raised `KeyError: '_values'` and the target FAILED although every
 test passed ("Executed N tests, with 0 failures"). The patch reads an absent list as empty. Without it, no Bazel-run
 iOS test can use `XCTExpectFailure` (the composer harness's `HarnessLegacyCrossBlockEditUndoTests` do).
+
+## `rules-apple-unsigned-device-bundles.patch`
+
+`Make.py build --disableProvisioningProfiles` is an explicit unsigned-artifact mode. It removes the profile attributes
+from the iOS bundles, but rules_apple 5.0.1's provisioning-profile partial unconditionally failed for device bundles
+when an attribute was absent, before the unsigned IPA could be produced. Make.py temporarily applies this patch only
+for that explicit mode, enables the `telegram_unsigned_build` feature, and reverses the patch after Bazel exits.
+Signed builds keep rules_apple's missing-profile failure unchanged. The resulting IPA is unsigned and must not be
+described as installable; it requires a valid profile and signature.
+
+The patch is pinned to the rules_apple submodule revision in `RulePatches.py`. When bumping that submodule, update the
+patch and its revision pin together; the Make.py unit test checks that the patch still applies.

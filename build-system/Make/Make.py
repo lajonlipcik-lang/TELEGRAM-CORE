@@ -13,6 +13,7 @@ from BuildEnvironment import resolve_executable, call_executable, run_executable
 from ProjectGeneration import generate
 from BazelLocation import locate_bazel
 from BuildConfiguration import CodesigningSource, GitCodesigningSource, DirectoryCodesigningSource, XcodeManagedCodesigningSource, BuildConfiguration, build_configuration_from_json
+from RulePatches import unsigned_device_profile_patch
 import RemoteBuild
 import TartBuild
 import GenerateProfiles
@@ -309,6 +310,7 @@ class BazelCommandLine:
 
         if self.disable_provisioning_profiles:
             combined_arguments += ['--//Telegram:disableProvisioningProfiles']
+            combined_arguments += ['--features=telegram_unsigned_build']
 
         combined_arguments += self.common_args
         combined_arguments += self.common_build_args
@@ -331,7 +333,10 @@ class BazelCommandLine:
 
         print('TelegramBuild: running')
         print(subprocess.list2cmdline(combined_arguments))
-        call_executable(combined_arguments)
+        if self.disable_provisioning_profiles:
+            print('TelegramBuild: unsigned device IPA; a provisioning profile and signature are required to install it.')
+        with unsigned_device_profile_patch(self.disable_provisioning_profiles):
+            call_executable(combined_arguments)
 
     def invoke_test(self, test_patterns, test_filter=None, test_jobs=None):
         """Runs the tests `test_patterns` match (bazel target patterns; a `-` one subtracts), iOS and host (macOS) tests
