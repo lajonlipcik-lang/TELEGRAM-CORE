@@ -82,6 +82,12 @@ def build_configuration_from_json(path):
         for key in required_keys:
             if key not in configuration_dict:
                 print('Configuration at {} does not contain {}'.format(path, key))
+        appstore_id = str(configuration_dict['appstore_id']).strip()
+        if not appstore_id:
+            appstore_id = '0'
+        if not appstore_id.isdigit():
+            print('Configuration appstore_id must contain an integer.')
+            sys.exit(1)
         return BuildConfiguration(
             bundle_id=configuration_dict['bundle_id'],
             api_id=configuration_dict['api_id'],
@@ -89,7 +95,7 @@ def build_configuration_from_json(path):
             team_id=configuration_dict['team_id'],
             is_internal_build=configuration_dict['is_internal_build'],
             is_appstore_build=configuration_dict['is_appstore_build'],
-            appstore_id=configuration_dict['appstore_id'],
+            appstore_id=appstore_id,
             app_specific_url_scheme=configuration_dict['app_specific_url_scheme'],
             premium_iap_product_id=configuration_dict['premium_iap_product_id'],
             enable_siri=configuration_dict['enable_siri'],
