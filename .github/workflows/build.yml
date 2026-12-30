@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 360
 
     steps:
@@ -42,14 +42,8 @@ jobs:
       - name: Set active Xcode path
         run: |
           set -euo pipefail
-          XCODE_PATH=$(python3 - <<'PY'
-          import glob
-          paths = glob.glob("/Applications/Xcode*.app/Contents/Developer")
-          if not paths:
-              raise SystemExit("No Xcode installation found.")
-          print(sorted(paths)[-1])
-          PY
-          )
+          XCODE_VERSION=$(python3 -c 'import json; print(json.load(open("versions.json"))["xcode"])')
+          XCODE_PATH="/Applications/Xcode_$XCODE_VERSION.app/Contents/Developer"
           test -d "$XCODE_PATH"
           sudo xcode-select -s "$XCODE_PATH"
           xcodebuild -version
@@ -154,7 +148,6 @@ jobs:
 
           python3 -u build-system/Make/Make.py \
             --bazelUserRoot="$BAZEL_USER_ROOT" \
-            --overrideXcodeVersion \
             build \
             --disableProvisioningProfiles \
             --xcodeManagedCodesigning \
